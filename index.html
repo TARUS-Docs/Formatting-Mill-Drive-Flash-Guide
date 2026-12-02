@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formatting Mill Drive</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['ui-monospace', 'SFMono-Regular', 'monospace'] },
+                    colors: {
+                        primary: { 50: '#fefce8', 100: '#fef9c3', 200: '#fef08a', 300: '#fde047', 400: '#facc15', 500: '#FFCB05', 600: '#00274C', 700: '#001f3d', 800: '#00182f', 900: '#000f1f' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .val { @apply bg-primary-50 text-primary-900 border-2 border-primary-200 font-black px-2 py-0.5 rounded-md shadow-sm mx-1 text-[13px] tracking-wide inline-block; }
+        .ui { @apply font-bold text-slate-700; }
+        kbd { @apply bg-white border border-slate-300 text-slate-800 rounded-md px-2 py-0.5 text-xs font-sans font-bold shadow-[0_2px_0_rgba(203,213,225,1)] mx-1; }
+        .badge { @apply inline-block px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded border border-primary-300 bg-primary-100 text-primary-900 shadow-sm mb-4; }
+        .nav-link.bg-primary-600 { border-left: 4px solid #FFCB05; }
+        .bg-primary-600.text-white.p-4.flex.items-center { border-bottom: 3px solid #FFCB05; }
+        .bg-primary-600.text-white.p-4.flex.items-center > span.text-3xl { color: #FFCB05 !important; opacity: 1 !important; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+        .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+        .sidebar-scroll::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 20px; }
+        .tab-content { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .step-card { position: relative; } 
+        body:not(.edit-mode) .injected-tool { display: none !important; }
+        body.edit-mode .step-card { border: 2px solid transparent; transition: all 0.2s; }
+        body.edit-mode .step-card:hover { box-shadow: 0 0 0 2px #fde047; }
+        body.edit-mode .step-card.is-editing { outline: 2px dashed #10b981; outline-offset: 4px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); z-index: 10; }
+        [contenteditable="true"] { outline: none; border-radius: 4px; min-height: 1.5em; transition: all 0.2s; }
+        .editable-body[contenteditable="true"] { background-color: #f8fafc; box-shadow: inset 0 0 0 1px #cbd5e1; padding: 1rem; }
+        .editable-title[contenteditable="true"], .editable-num[contenteditable="true"] { background-color: rgba(255,255,255,0.15); padding: 0 0.5rem; }
+        .field-guide-cb { appearance: none; background-color: #fff; margin: 0; font: inherit; color: currentColor; width: 1.15em; height: 1.15em; border: 1px solid #94a3b8; border-radius: 0.15em; display: grid; place-content: center; }
+        .field-guide-cb::before { content: ""; width: 0.65em; height: 0.65em; transform: scale(0); transition: 120ms transform ease-in-out; box-shadow: inset 1em 1em #FFCB05; background-color: #FFCB05; transform-origin: center; clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%); }
+        .field-guide-cb:checked::before { transform: scale(1); }
+        .activity-cell ul { list-style-type: disc !important; padding-left: 1.25rem !important; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+        .activity-cell ul li { margin-bottom: 0.35rem; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased flex h-screen overflow-hidden relative">
+
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900 bg-opacity-50 z-40 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+    <aside id="sidebar" class="w-72 bg-slate-900 text-white flex-shrink-0 h-full flex flex-col shadow-xl z-50 fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out">
+        <div class="p-6 bg-slate-950 border-b border-slate-800 flex justify-between items-start">
+            <div class="w-full pr-2">
+                <h1 class="text-xl font-black tracking-tight text-white leading-tight">Formatting Mill Drive</h1>
+                <p class="text-xs text-slate-400 mt-1 font-medium">QNX & Neutrino OS Systems</p>
+                <div class="mt-4 bg-slate-800 border-l-4 border-l-primary-500 border-y border-r border-slate-700 rounded-r-lg p-3 shadow-md w-full">
+                    <div class="flex flex-col">
+                        <span class="font-bold text-slate-400 uppercase tracking-widest text-[10px] mb-1">Last Updated</span>
+                        <span id="doc-date" class="text-white font-mono font-bold text-sm">Jun 25, 2026</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-white p-1 -mt-1 -mr-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto sidebar-scroll py-4 px-3 space-y-1" id="nav-menu">
+            <button onclick="switchTab('tab-guide')" class="nav-link bg-primary-600 text-white shadow-md w-full flex items-center px-4 py-3 text-sm font-semibold rounded-lg hover:text-white hover:bg-slate-800 transition-all text-left">
+                <svg class="w-5 h-5 mr-3 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                Formatting Guide
+            </button>
+            
+            <div class="my-3 border-t border-slate-700 mx-2"></div>
+            <button onclick="switchTab('tab-activity')" class="nav-link w-full flex items-center px-4 py-3 text-sm font-semibold rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all text-left">
+                <svg class="w-5 h-5 mr-3 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg> Activity Log
+            </button>
+            <div class="my-3 border-t border-slate-700 mx-2"></div>
+            <button onclick="switchTab('tab-tutorial')" class="nav-link w-full flex items-center px-4 py-3 text-sm font-bold rounded-lg text-primary-300 hover:text-white hover:bg-slate-800 transition-all text-left border border-slate-700 bg-slate-950">
+                <svg class="w-5 h-5 mr-3 opacity-100 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Editor Tutorial & Help
+            </button>
+        </nav>
+        
+        <div class="p-4 border-t border-slate-800 space-y-3">
+            <button id="editModeToggle" onclick="toggleGlobalEditMode()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg flex justify-center items-center transition shadow text-sm">Enable Edit Mode</button>
+            <button id="downloadGuideBtn" onclick="downloadGuide()" class="w-full bg-primary-600 hover:bg-primary-500 text-white font-bold py-2 px-4 rounded-lg justify-center items-center transition shadow text-sm hidden">Save Master Guide</button>
+            <button id="exportFieldGuideBtn" onclick="exportFieldGuide()" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-4 rounded-lg justify-center items-center transition shadow text-sm hidden">Export Custom Field Guide</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 h-full overflow-y-auto bg-slate-50 relative scroll-smooth flex flex-col">
+        <div class="md:hidden bg-slate-900 text-white p-4 flex items-center shadow-md sticky top-0 z-30 flex-shrink-0">
+            <button onclick="toggleSidebar()" class="mr-4 text-slate-300 hover:text-white focus:outline-none p-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+            <h1 class="text-lg font-black tracking-tight leading-tight truncate">Formatting Mill Drive</h1>
+        </div>
+
+        <div class="max-w-4xl w-full mx-auto py-6 px-4 md:py-10 md:px-8 pb-32">
+            
+            <!-- GUIDE CONTENT -->
+            <div id="tab-guide" class="tab-content active">
+                <span class="badge">Procedure</span>
+                <h2 class="text-3xl font-black text-slate-900 mb-8 tracking-tight">Drive Formatting & Flash Setup</h2>
+
+                <div class="bg-red-50 border border-red-200 border-l-4 border-l-red-600 p-5 rounded-lg shadow-sm mb-6 step-card relative">
+                    <div class="flex justify-between items-start mb-1">
+                        <h4 class="font-bold text-red-800 flex items-center editable-title">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            CRITICAL HARDWARE NOTE: Legacy Equipment Required
+                        </h4>
+                    </div>
+                    <div class="text-sm text-red-900 editable-body">
+                        <p class="mb-4">Before beginning, be aware that the C Fast PC utilizes very old equipment that <strong>must</strong> be used to perform these steps. This includes a very old mouse with an actual external ball and a tiny keyboard.</p>
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li><strong>Legacy Mouse & Keyboard:</strong> Ensure they are plugged into the series of older adapters at the back of the PC. These are the only devices that work.</li>
+                            <li><strong>Modern Peripherals:</strong> If you are trying your own modern mouse/keyboard with no luck, switch to the older mouse/keyboard immediately.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">1</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Initial Boot & Connection</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>Before launching into the QNX OS, you must ensure the system boots from the correct partition using the legacy keyboard.</p>
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li>Press <span class="ui">F12</span> upon startup, then press <span class="ui">Enter</span>.</li>
+                            <li>Select <span class="val">Hitachi</span> from the menu.</li>
+                            <li>Select <span class="val">Partition 1</span>.</li>
+                            <li>Once booted, log into QNX as the SuperUser by clicking the superuser icon.</li>
+                            <li>Open a Terminal Window on the QNX PC (Right-click and select Terminal).</li>
+                            <li>Connect the CFast Card to the QNX PC using the CFast to USB adapter.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">2</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Identify the Drive</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>Before formatting, we need to locate the drive on the system. Type the following command in the terminal window and press Enter:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; ls /dev/umass*</div>
+                        
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">The system should return <strong>dev/umass0</strong>. If <strong>dev/umass0t77</strong> is also listed, that is fine—you will still clear out all existing partitions in the next step to ensure a clean install.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">3</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Clear and Create Partitions (fdisk)</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>Run the fdisk utility to organize the partitions on the disk. Type this command and press Enter:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; fdisk /dev/umass0</div>
+                        <p>Inside the fdisk screen, perform these exact keystrokes in order:</p>
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li><strong>Delete existing partitions:</strong> Use the Up/Down arrows to highlight a partition, then press <span class="ui">D</span> to delete it. Repeat until all existing partitions are gone.</li>
+                            <li>Press <span class="ui">C</span> to Create a new partition.</li>
+                            <li>Type <span class="val">77</span> as the partition type and press Enter.</li>
+                            <li>Specify the cylinders when prompted. Start Cylinder: Type <span class="val">0</span>. End Cylinder: Look at the total cylinders listed in the bottom right (e.g., 480 for a 4GB card). Type a number that is exactly <strong>1 less than that total</strong> (e.g., 479).</li>
+                            <li>Press <span class="ui">l</span> (lowercase L) to install the partition loader.</li>
+                            <li>Press <span class="ui">b</span> to make the new t77 partition bootable.</li>
+                            <li>Press <span class="ui">s</span> to save this configuration.</li>
+                            <li>Press <span class="ui">q</span> to quit the fdisk tool and return to the normal terminal prompt.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">4</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Verify Partition Setup</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>To ensure your partitions were saved correctly, run the fdisk command again, adding "show" to the end:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; fdisk /dev/umass0 show</div>
+                        <p>Verify your output matches the structure below (your specific blocks/size may vary based on your card):</p>
+                        
+                        <div class="overflow-x-auto my-4 border border-slate-200 rounded-lg">
+                            <table class="w-full text-left text-sm whitespace-nowrap">
+                                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Name</th>
+                                        <th class="p-3">OS Type</th>
+                                        <th class="p-3 text-center">Start Cyl</th>
+                                        <th class="p-3 text-center">End Cyl</th>
+                                        <th class="p-3 text-center">Number Cyls</th>
+                                        <th class="p-3 text-right">Blocks</th>
+                                        <th class="p-3 text-right">Size</th>
+                                        <th class="p-3 text-center">Boot</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="font-mono text-slate-600">
+                                    <tr>
+                                        <td class="p-3 text-center">1.</td>
+                                        <td class="p-3">QNX 77</td>
+                                        <td class="p-3 text-center">0</td>
+                                        <td class="p-3 text-center">479</td>
+                                        <td class="p-3 text-center">480</td>
+                                        <td class="p-3 text-right">2009056</td>
+                                        <td class="p-3 text-right">980 MB</td>
+                                        <td class="p-3 text-center">*</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">If the partition table does not display properly, disconnect the drive and try again. Unplug the USB cable from the PC rather than pulling the flash card out of the adapter. If it still fails, run fdisk again, clear everything out, and repeat Step 3.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">5</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Format the Drive</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>Verify the system recognizes your newly created partition by running the list command again:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; ls /dev/umass*</div>
+                        <p>You should now see both dev/umass0 and dev/umass0t77. Format the drive by typing this command and pressing Enter:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; dinit -h /dev/umass0t77</div>
+                        
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">When prompted with "Are you sure?", type the letter <strong>y</strong> and press <strong>Enter</strong> to proceed.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">6</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Mount the Drive</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>Mounting tells the computer's file system to "read" the USB drive so you can access its folders.</p>
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li>Open the File Manager on your desktop.</li>
+                            <li>Check the /fs folder.</li>
+                            <li>If you see a folder named <strong>usb0</strong>, the drive mounted automatically. You may skip to Step 7.</li>
+                            <li>If it did NOT mount automatically, physically disconnect the USB cable and reconnect it. This often forces it to mount.</li>
+                            <li>If it still does not show up as /fs/usb0, run this manual mount command in your terminal:</li>
+                        </ol>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; mount -tqnx4 /dev/umass0t77 /fs/cf</div>
+                        
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">You can locate the drive in File Manager by navigating to <strong>/Root .. Automatic</strong> or <strong>.. &rarr; fs</strong>.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">5</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Format the Drive</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>Verify the system recognizes your newly created partition by running the list command again:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; ls /dev/umass*</div>
+                        <p>You should now see both dev/umass0 and dev/umass0t77. Format the drive by typing this command and pressing Enter:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; dinit -h /dev/umass0t77</div>
+                        
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">Jeremy's Note - When asked "Are you sure?" the tech needs to type the letter y then hit enter.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">6</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Mount the Drive</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>Mounting tells the computer's file system to "read" the USB drive so you can access its folders.</p>
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li>Open the File Manager on your desktop.</li>
+                            <li>Check the /fs folder.</li>
+                            <li>If you see a folder named <strong>usb0</strong>, the drive mounted automatically. You may skip to Step 7.</li>
+                            <li>If it did NOT mount automatically, physically disconnect the USB cable and reconnect it. This often forces it to mount.</li>
+                            <li>If it still does not show up as /fs/usb0, run this manual mount command in your terminal:</li>
+                        </ol>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; mount -tqnx4 /dev/umass0t77 /fs/cf</div>
+                        
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">Field Note - You can find it by navigating via File Manager -> at /Root .. Automatic OR File Manager -> .. -> fs.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">7</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Make the Drive Bootable</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <p>Now we write the boot files to the drive. Type the following and press Enter:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; mkifs /boot/build/bios.build /fs/usb0/.boot</div>
+                        <p>To verify the files were written correctly, check the directory contents:</p>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; ls -l /fs/usb0/</div>
+                        <p>You should see a list similar to this (verify the "total 2294" and the file names):</p>
+                        
+                        <div class="overflow-x-auto my-4 border border-slate-200 rounded-lg">
+                            <table class="w-full text-left text-sm whitespace-nowrap">
+                                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="p-3">Permissions</th>
+                                        <th class="p-3 text-center">Links</th>
+                                        <th class="p-3">Owner</th>
+                                        <th class="p-3">Group</th>
+                                        <th class="p-3 text-right">Size</th>
+                                        <th class="p-3">Date</th>
+                                        <th class="p-3">Time</th>
+                                        <th class="p-3">Name</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="font-mono text-slate-600 divide-y divide-slate-100">
+                                    <tr>
+                                        <td class="p-3">drwxrwxr-x</td><td class="p-3 text-center">3</td><td class="p-3">root</td><td class="p-3">root</td><td class="p-3 text-right">4096</td><td class="p-3">Oct 29</td><td class="p-3">07:23</td><td class="p-3">.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3">drwxrwxr-x</td><td class="p-3 text-center">3</td><td class="p-3">root</td><td class="p-3">root</td><td class="p-3 text-right">4096</td><td class="p-3">Oct 29</td><td class="p-3">07:23</td><td class="p-3">..</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3">----rw-------</td><td class="p-3 text-center">1</td><td class="p-3">root</td><td class="p-3">root</td><td class="p-3 text-right">0</td><td class="p-3">Oct 29</td><td class="p-3">07:23</td><td class="p-3">.altboot</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3">---r---r---r---</td><td class="p-3 text-center">1</td><td class="p-3">root</td><td class="p-3">root</td><td class="p-3 text-right">251132</td><td class="p-3">Oct 29</td><td class="p-3">07:23</td><td class="p-3">.bitmap</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3">---rw-------</td><td class="p-3 text-center">1</td><td class="p-3">root</td><td class="p-3">root</td><td class="p-3 text-right">906484</td><td class="p-3">Oct 29</td><td class="p-3">07:23</td><td class="p-3">.boot</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3">---r---r---r---</td><td class="p-3 text-center">1</td><td class="p-3">root</td><td class="p-3">root</td><td class="p-3 text-right">8192</td><td class="p-3">Oct 29</td><td class="p-3">07:23</td><td class="p-3">.inodes</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3">---r---r---r---</td><td class="p-3 text-center">1</td><td class="p-3">root</td><td class="p-3">root</td><td class="p-3 text-right">0</td><td class="p-3">Oct 29</td><td class="p-3">07:23</td><td class="p-3">.longfilenames</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">8</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Copy Image to Boot Location</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li>Insert the thumbdrive containing your QNX image into a secondary USB port on the PC.</li>
+                            <li>Open the File Manager in the QNX GUI and browse to the /fs directory.</li>
+                            <li>You should now see two folders: usb0 (your CFast card) and usb1 (your image thumbdrive). Open them to confirm which is which.</li>
+                            <li>Assuming usb1 is your source thumbdrive, go back to your terminal window and run this copy command:</li>
+                        </ol>
+                        <div class="bg-slate-900 text-green-400 font-mono text-sm p-3 rounded shadow-inner my-3">&gt; cp /fs/usb1/bsp-x86-imagesize.ifs /fs/usb0/.boot</div>
+                        
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">If <strong>usb0</strong> is the thumb drive, run <code class="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">cp /fs/usb0/bsp-x86-imagesize.ifs /fs/usb1/.boot</code>. If copying directly from the hard drive, run <code class="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">cp bsp-x86-ImageSize.ifs /fs/usb0/.boot</code>.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">9</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Verification and Deployment</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li>Open File Manager and check the boot directory on the flash card (/fs/usb0/).</li>
+                            <li>Verify the date and size of the .boot file.</li>
+                            <li>If everything looks correct, carefully label the physical CFast card with the QMILL build date.</li>
+                            <li>Insert the newly formatted card into the mill computer and perform a test run on the machine.</li>
+                        </ol>
+                        
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">The <strong>.boot</strong> file should be dated approximately <strong>06/22/2020</strong> with a size of <strong>4,030,984 bytes</strong>.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <span class="text-3xl font-black mr-4 opacity-50 editable-num">9</span>
+                        <h3 class="text-lg font-bold editable-title flex-1">Verification and Deployment</h3>
+                    </div>
+                    <div class="p-6 text-slate-600 space-y-4 editable-body">
+                        <ol class="list-decimal pl-5 space-y-2">
+                            <li>Open File Manager and check the boot directory on the flash card (/fs/usb0/).</li>
+                            <li>Verify the date and size of the .boot file.</li>
+                            <li>If everything looks correct, carefully label the physical CFast card with the QMILL build date.</li>
+                            <li>Insert the newly formatted card into the mill computer and perform a test run on the machine.</li>
+                        </ol>
+                        
+                        <div class="bg-slate-100 border-l-4 border-slate-400 p-3 rounded mt-2 shadow-sm">
+                            <span class="font-black text-[10px] text-slate-500 uppercase tracking-widest block mb-1">Note</span>
+                            <span class="text-xs text-slate-600 font-medium">Field Note - Expect a file dated approximately ~06/22/2020 with a size of 4,030,984 bytes.</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ACTIVITY LOG -->
+            <div id="tab-activity" class="tab-content">
+                <span class="badge">Records</span>
+                <h2 class="text-3xl font-black text-slate-900 mb-8 tracking-tight">Activity & Revision Log</h2>
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 relative">
+                    <div class="bg-primary-600 text-white p-4 flex items-center card-header">
+                        <svg class="w-6 h-6 mr-3 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <h3 class="text-lg font-bold flex-1">Document History</h3>
+                        <button onclick="unlockActivityLog()" class="injected-tool text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-full shadow border border-white/30 font-bold transition ml-2">Admin Edit</button>
+                    </div>
+                    <div class="p-0 text-slate-600 text-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200">
+                                        <th class="px-6 py-3 text-xs uppercase font-bold text-slate-500 w-28">Date</th>
+                                        <th class="px-6 py-3 text-xs uppercase font-bold text-slate-500 w-32">Editor</th>
+                                        <th class="px-6 py-3 text-xs uppercase font-bold text-slate-500 w-auto">Changes Made</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="activity-table-body" class="divide-y divide-slate-100">
+                                    <tr class="hover:bg-slate-50 transition-colors align-top">
+                                        <td class="px-6 py-4 font-mono text-xs whitespace-nowrap pt-5">Jun 25, 2026</td>
+                                        <td class="px-6 py-4 font-bold text-primary-700 pt-5">Admin</td>
+                                        <td class="px-6 py-4 activity-cell pt-5">
+                                            <ul class="space-y-2">
+                                                <li>Added F12/Hitachi boot steps.</li>
+                                                <li>Added hardware notes regarding legacy trackball/keyboard.</li>
+                                                <li>Added Jeremy's 'y' format confirmation.</li>
+                                                <li>Converted original guide into unified Master Template format.</li>
+                                            </ul>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-50 transition-colors align-top">
+                                        <td class="px-6 py-4 font-mono text-xs whitespace-nowrap pt-5">Apr 30, 2021</td>
+                                        <td class="px-6 py-4 font-bold text-primary-700 pt-5">Chris M.</td>
+                                        <td class="px-6 py-4 activity-cell pt-5">
+                                            <ul class="space-y-2">
+                                                <li>Original physical notes recorded and filed.</li>
+                                            </ul>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="promptAdminActivity()" class="injected-tool w-full py-4 border-2 border-dashed border-primary-300 text-primary-600 rounded-2xl hover:bg-primary-50 transition font-bold flex justify-center items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg> Add Activity Entry
+                </button>
+            </div>
+
+            <!-- TUTORIAL -->
+            <div id="tab-tutorial" class="tab-content">
+                <span class="badge">Help</span>
+                <h2 class="text-3xl font-black text-slate-900 mb-8 tracking-tight">Editor Tutorial & Manual</h2>
+                <div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6">
+                    <div class="bg-slate-800 text-white p-4 flex items-center card-header"><h3 class="text-lg font-bold">How to Edit the Master Guide</h3></div>
+                    <div class="p-6 text-slate-600 space-y-4">
+                        <ol class="list-decimal pl-5 space-y-3">
+                            <li><strong>Turn on Edit Mode:</strong> Click the <span class="ui">Enable Edit Mode</span> button in the bottom left corner of the sidebar.</li>
+                            <li><strong>Modify an Existing Step:</strong> Hover over any card, click <span class="ui bg-blue-600 text-white px-2 py-1 rounded shadow">Edit</span> to begin typing. Click <span class="ui bg-green-600 text-white px-2 py-1 rounded shadow">Save</span> when done.</li>
+                            <li><strong>Manage List Items:</strong> Click inside any list step. Use the floating formatting toolbar to <strong>+ Step</strong>, <strong>Move &uarr;/&darr;</strong>, or <strong>Delete</strong> that specific line instantly!</li>
+                            <li><strong>Log Your Activity:</strong> Navigate to the <span class="ui">Activity Log</span> tab, click "Admin Edit" (Password: Passme12).</li>
+                            <li><strong>Save Your Work:</strong> Click the <span class="ui bg-primary-600 text-white px-2 py-1 rounded shadow">Save Master Guide</span> button to download a brand new HTML file.</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- UI Overlays -->
+    <div id="format-toolbar" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full shadow-2xl flex flex-wrap justify-center items-center gap-x-2 gap-y-1 z-50 transition-all duration-300 translate-y-20 opacity-0 hidden w-[95%] sm:w-auto">
+        <span class="text-xs font-bold text-slate-400 mr-2 hidden sm:inline">Format:</span>
+        <button onclick="execCmd('bold')" class="px-2 py-1 hover:bg-slate-700 rounded font-bold" title="Bold">B</button>
+        <button onclick="execCmd('italic')" class="px-2 py-1 hover:bg-slate-700 rounded italic" title="Italic">I</button>
+        <button onclick="execCmd('insertUnorderedList')" class="px-2 py-1 hover:bg-slate-700 rounded text-sm" title="Bullet List">&bull; List</button>
+        <div class="w-px h-4 bg-slate-700 mx-1"></div>
+        <button onclick="wrapTag('val')" class="px-2 py-1 hover:bg-slate-700 rounded text-xs" title="Highlight Value"><span class="val pointer-events-none">Value</span></button>
+        <button onclick="wrapTag('ui')" class="px-2 py-1 hover:bg-slate-700 rounded text-xs" title="Bold UI Element"><span class="ui pointer-events-none text-white">UI Element</span></button>
+        <button onclick="wrapTag('kbd')" class="px-2 py-1 hover:bg-slate-700 rounded text-xs" title="Keyboard Key"><kbd class="pointer-events-none">Key</kbd></button>
+        <div class="w-px h-4 bg-slate-700 mx-1 hidden sm:block"></div>
+        <span class="text-[10px] text-slate-400 mr-1 uppercase tracking-wider font-bold hidden sm:inline">Step:</span>
+        <button onclick="addListItem()" class="px-2 py-1 bg-green-600 hover:bg-green-500 rounded text-xs font-bold shadow" title="Add Step">+ Step</button>
+        <button onclick="moveListItem(-1)" class="px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded text-xs shadow" title="Move Step Up">&uarr;</button>
+        <button onclick="moveListItem(1)" class="px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded text-xs shadow" title="Move Step Down">&darr;</button>
+        <button onclick="deleteListItem()" class="px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-xs shadow" title="Delete Step">Del</button>
+    </div>
+
+    <!-- REQUIRED JAVASCRIPT -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() { initEditTools(); });
+
+        // PASTE INTERCEPTOR: Prevents junk code from being injected when pasting
+        document.addEventListener('paste', function(e) {
+            if (e.target.closest('[contenteditable="true"]')) {
+                e.preventDefault();
+                const text = (e.originalEvent || e).clipboardData.getData('text/plain');
+                document.execCommand('insertText', false, text);
+            }
+        });
+
+        // Step checkboxes disabled per guide configuration
+        function injectStepCheckboxes() {}
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); document.getElementById('sidebarBackdrop').classList.toggle('hidden'); }
+        function switchTab(tabId) { document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active')); document.querySelectorAll('.nav-link').forEach(link => { link.classList.remove('bg-primary-600', 'text-white', 'shadow-md', 'bg-slate-950'); link.classList.add('text-slate-400'); if(link.innerText.includes("Tutorial")) { link.classList.remove('text-slate-400'); link.classList.add('text-primary-300', 'bg-slate-950'); } }); document.getElementById(tabId).classList.add('active'); const clickedBtn = document.querySelector(`button[onclick="switchTab('${tabId}')"]`); if(clickedBtn) { if(tabId === 'tab-tutorial') { clickedBtn.classList.replace('text-primary-300', 'text-white'); clickedBtn.classList.replace('bg-slate-950', 'bg-primary-600'); } else { clickedBtn.classList.remove('text-slate-400'); clickedBtn.classList.add('bg-primary-600', 'text-white', 'shadow-md'); } } document.querySelector('main').scrollTop = 0; if (window.innerWidth < 768) { const sidebar = document.getElementById('sidebar'); if (sidebar && !sidebar.classList.contains('-translate-x-full')) { sidebar.classList.add('-translate-x-full'); document.getElementById('sidebarBackdrop').classList.add('hidden'); } } }
+        function toggleGlobalEditMode() { document.body.classList.toggle('edit-mode'); const isEdit = document.body.classList.contains('edit-mode'); const btn = document.getElementById('editModeToggle'); const dlBtn = document.getElementById('downloadGuideBtn'); const expBtn = document.getElementById('exportFieldGuideBtn'); const toolbar = document.getElementById('format-toolbar'); if (isEdit) { btn.innerHTML = 'Disable Edit Mode'; btn.classList.replace('bg-slate-700', 'bg-red-600'); btn.classList.replace('hover:bg-slate-600', 'hover:bg-red-500'); dlBtn.classList.remove('hidden'); expBtn.classList.remove('hidden'); toolbar.classList.remove('hidden'); document.querySelectorAll('.field-guide-cb').forEach(cb => cb.checked = false); } else { btn.innerHTML = 'Enable Edit Mode'; btn.classList.replace('bg-red-600', 'bg-slate-700'); btn.classList.replace('hover:bg-red-500', 'hover:bg-slate-600'); dlBtn.classList.add('hidden'); expBtn.classList.add('hidden'); const activityTable = document.getElementById('activity-table-body'); if (activityTable && activityTable.classList.contains('is-editing-log')) { activityTable.classList.remove('is-editing-log'); activityTable.querySelectorAll('td[contenteditable]').forEach(td => { td.removeAttribute('contenteditable'); td.classList.remove('bg-white', 'shadow-inner', 'ring-1', 'ring-slate-300', 'rounded-md', 'outline-none'); }); } toolbar.classList.remove('translate-y-0', 'opacity-100'); toolbar.classList.add('translate-y-20', 'opacity-0'); setTimeout(() => toolbar.classList.add('hidden'), 300); document.querySelectorAll('.is-editing').forEach(el => toggleEditCard(el.querySelector('.edit-btn'))); } }
+        function initEditTools() { document.querySelectorAll('.tab-content .step-card').forEach(card => { card.classList.add('relative'); if(card.querySelector('.edit-tools')) return; let toolsHTML = `<div class="space-x-1 flex"><button onclick="moveCard(this, -1)" class="bg-slate-700 text-white px-2 py-1 rounded text-xs shadow hover:bg-slate-600">&uarr;</button><button onclick="moveCard(this, 1)" class="bg-slate-700 text-white px-2 py-1 rounded text-xs shadow hover:bg-slate-600">&darr;</button><button onclick="toggleEditCard(this)" class="bg-blue-600 text-white px-2 py-1 rounded text-xs shadow edit-btn hover:bg-blue-500">Edit</button><button onclick="deleteCard(this)" class="bg-red-600 text-white px-2 py-1 rounded text-xs shadow hover:bg-red-500">Delete</button></div>`; if (card.querySelector('.editable-title')) toolsHTML = `<label class="flex items-center space-x-1 text-xs text-white bg-slate-800 px-2 py-1 rounded shadow cursor-pointer hover:bg-slate-700 mr-2 border border-slate-600"><input type="checkbox" class="field-guide-cb w-3 h-3 cursor-pointer"><span>Include in Field Guide</span></label>` + toolsHTML; const tools = document.createElement('div'); tools.className = 'edit-tools injected-tool absolute top-3 right-4 z-20 flex items-center'; tools.innerHTML = toolsHTML; card.insertBefore(tools, card.firstChild); if(card.classList.contains('bg-white')) { const ht = card.querySelector('h3'); if(ht) ht.classList.add('editable-title'); const b = card.querySelector('.p-6'); if(b) b.classList.add('editable-body'); const ns = card.querySelector('.opacity-50'); if(ns) ns.classList.add('editable-num'); } else { const ht = card.querySelector('h4'); if(ht) ht.classList.add('editable-title'); const b = card.querySelector('.text-sm'); if(b) b.classList.add('editable-body'); } }); document.querySelectorAll('.tab-content:not(#tab-tutorial):not(#tab-activity)').forEach(tab => { if(tab.querySelector('.add-btns-container')) return; const btnContainer = document.createElement('div'); btnContainer.className = 'injected-tool flex flex-wrap gap-4 mt-6 add-btns-container'; btnContainer.innerHTML = `<button class="flex-1 min-w-[120px] py-3 border-2 border-dashed border-slate-400 text-slate-500 rounded-xl hover:bg-slate-200 hover:text-slate-800 transition font-bold text-xs" onclick="addNewStep(this.closest('.tab-content'))">+ Step Card</button><button class="flex-1 min-w-[120px] py-3 border-2 border-dashed border-primary-300 text-primary-600 rounded-xl hover:bg-primary-50 hover:text-primary-800 transition font-bold text-xs" onclick="addInfoBlock(this.closest('.tab-content'))">+ Info Box</button><button class="flex-1 min-w-[120px] py-3 border-2 border-dashed border-slate-300 text-slate-600 rounded-xl hover:bg-slate-100 hover:text-slate-800 transition font-bold text-xs" onclick="addNoteBlock(this.closest('.tab-content'))">+ Note Box</button><button class="flex-1 min-w-[120px] py-3 border-2 border-dashed border-red-300 text-red-500 rounded-xl hover:bg-red-50 hover:text-red-800 transition font-bold text-xs" onclick="addWarningBlock(this.closest('.tab-content'))">+ Warning Box</button>`; tab.appendChild(btnContainer); }); }
+        function toggleEditCard(btn) { const card = btn.closest('.step-card'); const title = card.querySelector('.editable-title'); const body = card.querySelector('.editable-body'); const num = card.querySelector('.editable-num'); const isEditing = card.classList.toggle('is-editing'); const toolbar = document.getElementById('format-toolbar'); if (isEditing) { btn.innerText = 'Save'; btn.classList.replace('bg-blue-600', 'bg-green-600'); btn.classList.replace('hover:bg-blue-500', 'hover:bg-green-500'); if(title) title.contentEditable = "true"; if(body) body.contentEditable = "true"; if(num) num.contentEditable = "true"; toolbar.classList.remove('translate-y-20', 'opacity-0'); toolbar.classList.add('translate-y-0', 'opacity-100'); } else { btn.innerText = 'Edit'; btn.classList.replace('bg-green-600', 'bg-blue-600'); btn.classList.replace('hover:bg-green-500', 'hover:bg-blue-500'); if(title) title.contentEditable = "false"; if(body) body.contentEditable = "false"; if(num) num.contentEditable = "false"; injectStepCheckboxes(); if(document.querySelectorAll('.is-editing').length === 0 && !document.querySelector('.is-editing-log')) { toolbar.classList.remove('translate-y-0', 'opacity-100'); toolbar.classList.add('translate-y-20', 'opacity-0'); } } }
+        function getSelectedLI() { const sel = window.getSelection(); if(sel.rangeCount > 0) { let node = sel.anchorNode; if(node.nodeType === 3) node = node.parentNode; return node.closest('li'); } return null; }
+        function addListItem() { const li = getSelectedLI(); if(li) { const newLi = document.createElement('li'); newLi.innerHTML = "New step..."; li.parentNode.insertBefore(newLi, li.nextSibling); injectStepCheckboxes(); } else { alert("Click inside an existing list first."); } }
+        function moveListItem(direction) { const li = getSelectedLI(); if(li) { if(direction === -1 && li.previousElementSibling) { li.parentNode.insertBefore(li, li.previousElementSibling); } else if(direction === 1 && li.nextElementSibling) { li.parentNode.insertBefore(li.nextElementSibling, li); } } }
+        function deleteListItem() { const li = getSelectedLI(); if(li && confirm("Delete this step?")) li.remove(); }
+        function moveCard(btn, direction) { const card = btn.closest('.step-card'); if (!card) return; if (direction === -1) { const prev = card.previousElementSibling; if (prev && prev.classList.contains('step-card')) { card.parentNode.insertBefore(card, prev); card.scrollIntoView({behavior: "smooth", block: "center"}); } } else { const next = card.nextElementSibling; if (next && next.classList.contains('step-card')) { card.parentNode.insertBefore(next, card); card.scrollIntoView({behavior: "smooth", block: "center"}); } } }
+        function deleteCard(btn) { if(confirm("Delete this block?")) { btn.closest('.step-card').remove(); if(document.querySelectorAll('.is-editing').length === 0 && !document.querySelector('.is-editing-log')) { document.getElementById('format-toolbar').classList.add('translate-y-20', 'opacity-0'); document.getElementById('format-toolbar').classList.remove('translate-y-0', 'opacity-100'); } } }
+        function addNewStep(tabElement) { const stepHTML = `<div class="bg-white rounded-2xl shadow-md overflow-hidden mb-6 step-card relative"><div class="bg-primary-600 text-white p-4 flex items-center card-header"><span class="text-3xl font-black mr-4 opacity-50 editable-num">#</span><h3 class="text-lg font-bold editable-title flex-1">New Step</h3></div><div class="p-6 text-slate-600 space-y-4 editable-body"><ol class="list-decimal pl-5 space-y-2"><li>Task</li></ol></div></div>`; const tempDiv = document.createElement('div'); tempDiv.innerHTML = stepHTML.trim(); const newCard = tempDiv.firstChild; tabElement.insertBefore(newCard, tabElement.querySelector('.add-btns-container')); initEditTools(); injectStepCheckboxes(); setTimeout(() => { toggleEditCard(newCard.querySelector('.edit-btn')); newCard.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100); }
+        function addInfoBlock(tabElement) { const blockHTML = `<div class="bg-primary-50 border border-primary-200 border-l-4 border-l-primary-600 p-5 rounded-lg shadow-sm mb-6 step-card relative"><div class="flex justify-between items-start mb-1"><h4 class="font-bold text-primary-800 flex items-center editable-title"><svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>Info</h4></div><div class="text-sm text-primary-900 editable-body"><p>Details here...</p></div></div>`; const tempDiv = document.createElement('div'); tempDiv.innerHTML = blockHTML.trim(); const newBlock = tempDiv.firstChild; tabElement.insertBefore(newBlock, tabElement.querySelector('.add-btns-container')); initEditTools(); injectStepCheckboxes(); setTimeout(() => { toggleEditCard(newBlock.querySelector('.edit-btn')); newBlock.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100); }
+        function addNoteBlock(tabElement) { const blockHTML = `<div class="bg-slate-100 border border-slate-200 border-l-4 border-l-slate-500 p-5 rounded-lg shadow-sm mb-6 step-card relative"><div class="flex justify-between items-start mb-1"><h4 class="font-bold text-slate-800 flex items-center editable-title"><svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>Note</h4></div><div class="text-sm text-slate-700 editable-body"><p>General note here...</p></div></div>`; const tempDiv = document.createElement('div'); tempDiv.innerHTML = blockHTML.trim(); const newBlock = tempDiv.firstChild; tabElement.insertBefore(newBlock, tabElement.querySelector('.add-btns-container')); initEditTools(); injectStepCheckboxes(); setTimeout(() => { toggleEditCard(newBlock.querySelector('.edit-btn')); newBlock.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100); }
+        function addWarningBlock(tabElement) { const blockHTML = `<div class="bg-red-50 border border-red-200 border-l-4 border-l-red-600 p-5 rounded-lg shadow-sm mb-6 step-card relative"><div class="flex justify-between items-start mb-1"><h4 class="font-bold text-red-800 flex items-center editable-title"><svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>Warning</h4></div><div class="text-sm text-red-900 editable-body"><p>Details here...</p></div></div>`; const tempDiv = document.createElement('div'); tempDiv.innerHTML = blockHTML.trim(); const newBlock = tempDiv.firstChild; tabElement.insertBefore(newBlock, tabElement.querySelector('.add-btns-container')); initEditTools(); injectStepCheckboxes(); setTimeout(() => { toggleEditCard(newBlock.querySelector('.edit-btn')); newBlock.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 100); }
+        
+        function unlockActivityLog() { if(prompt("Enter Admin Password:") === "Passme12") { const tbody = document.getElementById('activity-table-body'); tbody.classList.add('is-editing-log'); tbody.querySelectorAll('tr').forEach(tr => { if(tr.children.length >= 3) { tr.children[1].contentEditable = "true"; tr.children[1].classList.add('bg-white', 'shadow-inner', 'ring-1', 'ring-slate-300', 'rounded-md', 'outline-none'); tr.children[2].contentEditable = "true"; tr.children[2].classList.add('bg-white', 'shadow-inner', 'ring-1', 'ring-slate-300', 'rounded-md', 'outline-none'); } }); document.getElementById('format-toolbar').classList.remove('hidden', 'translate-y-20', 'opacity-0'); document.getElementById('format-toolbar').classList.add('translate-y-0', 'opacity-100'); alert("Activity Log unlocked."); } else { alert("Incorrect Password."); } }
+        function promptAdminActivity() { if(prompt("Enter Admin Password to Log Activity:") === "Passme12") { const tbody = document.getElementById('activity-table-body'); tbody.classList.add('is-editing-log'); const date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' }); const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50 transition-colors align-top'; tr.innerHTML = `<td class="px-6 py-4 font-mono text-xs whitespace-nowrap pt-5">${date}</td><td class="px-6 py-4 font-bold text-primary-700 bg-white shadow-inner ring-1 ring-slate-300 rounded-md outline-none pt-5" contenteditable="true">Name</td><td class="px-6 py-4 activity-cell bg-white shadow-inner ring-1 ring-slate-300 rounded-md outline-none" contenteditable="true"><ul class="space-y-2"><li>Describe changes...</li></ul></td>`; tbody.insertBefore(tr, tbody.firstChild); document.getElementById('format-toolbar').classList.remove('hidden', 'translate-y-20', 'opacity-0'); document.getElementById('format-toolbar').classList.add('translate-y-0', 'opacity-100'); const dateSpan = document.getElementById('doc-date'); if (dateSpan) dateSpan.innerText = date; } else { alert("Incorrect Password."); } }
+        function execCmd(command) { document.execCommand(command, false, null); }
+        function wrapTag(type) { const selection = window.getSelection(); if (!selection.rangeCount || selection.isCollapsed) { alert("Highlight text first."); return; } const range = selection.getRangeAt(0); let node; if (type === 'val') { node = document.createElement('span'); node.className = 'val'; } else if (type === 'ui') { node = document.createElement('span'); node.className = 'ui'; } else if (type === 'kbd') { node = document.createElement('kbd'); } if (node) { node.appendChild(range.extractContents()); range.insertNode(node); selection.removeAllRanges(); } }
+        
+        function downloadGuide() { 
+            window.isSavingProgress = true; 
+            document.querySelectorAll('.is-editing').forEach(card => toggleEditCard(card.querySelector('.edit-btn'))); 
+            const wasEditMode = document.body.classList.contains('edit-mode'); document.body.classList.remove('edit-mode'); 
+            
+            document.querySelectorAll('.injected-tool').forEach(el => el.remove()); 
+            document.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable')); 
+            document.querySelectorAll('[style]').forEach(el => el.removeAttribute('style'));
+
+            const activityTable = document.getElementById('activity-table-body'); 
+            if (activityTable) { 
+                activityTable.classList.remove('is-editing-log'); 
+                activityTable.querySelectorAll('td[contenteditable]').forEach(td => { td.removeAttribute('contenteditable'); td.classList.remove('bg-white', 'shadow-inner', 'ring-1', 'ring-slate-300', 'rounded-md', 'outline-none'); }); 
+            } 
+            const dateSpan = document.getElementById('doc-date'); 
+            if (activityTable && dateSpan) { 
+                const firstRowDate = activityTable.querySelector('tr td:first-child'); 
+                if (firstRowDate) { dateSpan.innerText = firstRowDate.innerText.trim(); } 
+            } 
+            document.querySelectorAll('.step-progress-cb').forEach(cb => { cb.checked = false; cb.removeAttribute('checked'); }); 
+            document.querySelectorAll('input[type="text"]').forEach(input => { input.setAttribute('value', input.value); }); 
+            
+            document.getElementById('format-toolbar').classList.add('hidden', 'translate-y-20', 'opacity-0'); 
+            document.getElementById('format-toolbar').classList.remove('translate-y-0', 'opacity-100'); 
+            document.getElementById('downloadGuideBtn').classList.add('hidden'); 
+            document.getElementById('exportFieldGuideBtn').classList.add('hidden'); 
+            
+            const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML; 
+            const blob = new Blob([htmlContent], {type: "text/html;charset=utf-8"}); 
+            const url = URL.createObjectURL(blob); 
+            const a = document.createElement('a'); a.href = url; 
+            a.download = `Master_Guide_Update_${new Date().toISOString().split('T')[0]}.html`; a.click(); URL.revokeObjectURL(url); 
+            setTimeout(() => { window.isSavingProgress = false; }, 2000); initEditTools(); if(wasEditMode) toggleGlobalEditMode(); 
+        }
+
+        function exportFieldGuide() { 
+            window.isSavingProgress = true; 
+            document.querySelectorAll('.is-editing').forEach(card => toggleEditCard(card.querySelector('.edit-btn'))); 
+            let cardsSelected = 0; 
+            document.querySelectorAll('.step-card').forEach(card => { 
+                const cb = card.querySelector('.field-guide-cb'); 
+                if(cb && cb.checked) { card.setAttribute('data-export', 'true'); cardsSelected++; } else { card.removeAttribute('data-export'); } 
+            }); 
+            if(cardsSelected === 0) { alert("Select at least one step."); return; } 
+            const cloneNode = document.documentElement.cloneNode(true); 
+            cloneNode.querySelectorAll('.step-card').forEach(card => { if(card.getAttribute('data-export') !== 'true') { card.remove(); } else { card.removeAttribute('data-export'); } }); 
+            cloneNode.querySelectorAll('.tab-content').forEach(tab => { 
+                const id = tab.id; 
+                if(id === 'tab-tutorial' || id === 'tab-activity' || tab.querySelectorAll('.step-card').length === 0) { tab.remove(); const navBtn = cloneNode.querySelector(`button[onclick="switchTab('${id}')"]`); if(navBtn) navBtn.remove(); } 
+            }); 
+            const remainingTabs = cloneNode.querySelectorAll('.tab-content'); 
+            const remainingNavs = cloneNode.querySelectorAll('.nav-link'); 
+            if(remainingTabs.length > 0) { 
+                remainingTabs.forEach(t => t.classList.remove('active')); 
+                remainingTabs[0].classList.add('active'); 
+                remainingNavs.forEach(n => { n.classList.remove('bg-primary-600', 'text-white', 'shadow-md', 'bg-slate-950'); n.classList.add('text-slate-400'); }); 
+                remainingNavs[0].classList.remove('text-slate-400'); remainingNavs[0].classList.add('bg-primary-600', 'text-white', 'shadow-md'); 
+            } 
+            
+            cloneNode.querySelectorAll('.injected-tool, #format-toolbar, #editModeToggle, #downloadGuideBtn, #exportFieldGuideBtn').forEach(el => el.remove()); 
+            cloneNode.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable')); 
+            cloneNode.querySelectorAll('[style]').forEach(el => el.removeAttribute('style'));
+            cloneNode.querySelector('body').classList.remove('edit-mode'); 
+            cloneNode.querySelectorAll('.step-progress-cb').forEach(cb => { cb.checked = false; cb.removeAttribute('checked'); }); 
+            
+            const progressBanner = cloneNode.querySelector('#progress-banner'); 
+            if (progressBanner) progressBanner.classList.add('translate-y-full'); 
+            
+            const title = cloneNode.querySelector('title'); if(title) title.innerText = "Custom Field Guide - TarusNC"; 
+            const mainHeader = cloneNode.querySelector('aside h1'); if(mainHeader) mainHeader.innerHTML = 'Field <span class="text-primary-500">Guide</span>'; 
+            const subHeader = cloneNode.querySelector('aside p'); if(subHeader) subHeader.innerHTML = "Custom Step Extraction<br>TarusNC"; 
+            
+            const htmlContent = "<!DOCTYPE html>\n" + cloneNode.outerHTML; 
+            const blob = new Blob([htmlContent], {type: "text/html;charset=utf-8"}); 
+            const url = URL.createObjectURL(blob); 
+            const a = document.createElement('a'); a.href = url; a.download = `Field_Guide_${new Date().toISOString().split('T')[0]}.html`; a.click(); URL.revokeObjectURL(url); 
+            document.querySelectorAll('.field-guide-cb').forEach(cb => cb.checked = false); 
+            setTimeout(() => { window.isSavingProgress = false; }, 2000); 
+        }
+
+        function copyCode(btn) { const preElement = btn.nextElementSibling; const textToCopy = preElement.innerText; navigator.clipboard.writeText(textToCopy).then(() => { const originalText = btn.innerText; btn.innerText = 'Copied!'; btn.classList.replace('bg-slate-700', 'bg-green-600'); btn.classList.replace('text-slate-300', 'text-white'); setTimeout(() => { btn.innerText = originalText; btn.classList.replace('bg-green-600', 'bg-slate-700'); btn.classList.replace('text-white', 'text-slate-300'); }, 2000); }).catch(err => { try { const textarea = document.createElement('textarea'); textarea.value = textToCopy; document.body.appendChild(textarea); textarea.select(); document.execCommand('copy'); document.body.removeChild(textarea); const originalText = btn.innerText; btn.innerText = 'Copied!'; btn.classList.replace('bg-slate-700', 'bg-green-600'); btn.classList.replace('text-slate-300', 'text-white'); setTimeout(() => { btn.innerText = originalText; btn.classList.replace('bg-green-600', 'bg-slate-700'); btn.classList.replace('text-white', 'text-slate-300'); }, 2000); } catch(e) { alert('Copy failed.'); } }); }
+    </script>
+</body>
+</html>
